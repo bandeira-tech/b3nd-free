@@ -1,34 +1,85 @@
 /**
- * cf.demo.b3nd — B3nd HTTP API node, in-memory backend, accept-everything routes.
+ * cf.demo.b3nd — B3nd node, in-memory backend, accept-everything routes.
  *
- * Wiring:
- *   MemoryStore (b3nd-save) ──► SaveClient[BYTES_ENTITY, mapToBytes]
- *                              └─► Rig.routes { receive, read, observe } @ "**"
- *                                  └─► httpApi (b3nd-move) ──► fetch(request)
+ * Three transports share one Rig and one fetch handler:
  *
- * State lives in the isolate's heap. Cold starts wipe it. That's fine here —
- * this image exists to prove the wiring and exercise transports.
+ *   GET  /api/v1/status               ─► httpApi              (rig.status)
+ *   POST /api/v1/{receive,read,observe} ─► httpApi
+ *   GET  /api/v1/content/<uri>        ─► httpGetContentApi    (rig.read, JSON)
+ *   POST /api/v1/content/<uri>        ─► httpPostContentApi   (rig.receive)
+ *
+ * State lives in the isolate's heap. Cold starts wipe it — by design.
  */
-import { connection, Rig } from "@bandeira-tech/b3nd-core";
-import { httpApi } from "@bandeira-tech/b3nd-move/http/service";
+import { connection, Rig } from "@jsr/bandeira-tech__b3nd-core";
+import { httpApi } from "@jsr/bandeira-tech__b3nd-move/http/service";
+import {
+  httpGetContentApi,
+  type PayloadResponseMap,
+} from "@jsr/bandeira-tech__b3nd-move/http-get-content/service";
+import { NotFound } from "@jsr/bandeira-tech__b3nd-move/router/errors";
+import { payloadResponseMap as resmapRaw } from "@jsr/bandeira-tech__b3nd-move/http-get-content/payload-response-map";
+import {
+  httpPostContentApi,
+  type PayloadDecoder,
+} from "@jsr/bandeira-tech__b3nd-move/http-post-content/service";
+import { payloadDecoder as decoderRaw } from "@jsr/bandeira-tech__b3nd-move/http-post-content/payload-decoder";
+
+// JSR-published .d.ts emits `payloadResponseMap` / `payloadDecoder` as `{}`
+// (upstream b3nd-move type-emit bug; runtime is correct). Re-typing locally.
+const resmap = resmapRaw as unknown as {
+  json: () => PayloadResponseMap;
+  text: (contentType?: string) => PayloadResponseMap;
+  raw: (contentType: string) => PayloadResponseMap;
+  fromField: (
+    name: string,
+    init?: { contentType?: string },
+  ) => PayloadResponseMap;
+  fixed: (init: { contentType?: string }) => PayloadResponseMap;
+  byExtension: (
+    map: Record<string, PayloadResponseMap>,
+  ) => PayloadResponseMap;
+  byPayloadField: (
+    name: string,
+    map: Record<string, PayloadResponseMap>,
+  ) => PayloadResponseMap;
+};
+const decoder = decoderRaw as unknown as {
+  json: () => PayloadDecoder;
+  text: () => PayloadDecoder;
+  raw: () => PayloadDecoder;
+  intoField: (
+    name: string,
+    init?: { keepContentType?: boolean },
+  ) => PayloadDecoder;
+  byContentType: (
+    map: Record<string, PayloadDecoder> & { default?: PayloadDecoder },
+  ) => PayloadDecoder;
+};
 import {
   mapToBytes,
   SaveClient,
-} from "@bandeira-tech/b3nd-save/clients";
-import { BYTES_ENTITY } from "@bandeira-tech/b3nd-save";
-import { MemoryStore } from "@bandeira-tech/b3nd-save/memory";
+} from "@jsr/bandeira-tech__b3nd-save/clients";
+import { BYTES_ENTITY } from "@jsr/bandeira-tech__b3nd-save";
+import { MemoryStore } from "@jsr/bandeira-tech__b3nd-save/memory";
 
 interface Env {
   B3ND_NODE_NAME: string;
 }
 
-type ApiHandler = (req: Request) => Promise<Response>;
+type Handler = (req: Request) => Promise<Response>;
 
-let cached: { api: ApiHandler; node: string } | null = null;
+interface Stack {
+  api: Handler;
+  contentGet: Handler;
+  contentPost: Handler;
+  node: string;
+}
 
-async function buildApi(env: Env): Promise<ApiHandler> {
+let cached: Stack | null = null;
+
+async function buildStack(env: Env): Promise<Stack> {
   const node = env.B3ND_NODE_NAME ?? "cf.demo.b3nd";
-  if (cached && cached.node === node) return cached.api;
+  if (cached && cached.node === node) return cached;
 
   const store = new MemoryStore();
   await store.provisionEntity(store.entitySupport(BYTES_ENTITY));
@@ -42,18 +93,37 @@ async function buildApi(env: Env): Promise<ApiHandler> {
     },
   });
 
-  // b3nd-move's npm build vendors its own copy of b3nd-core (dnt), so the
-  // `Rig` constructor we imported is nominally distinct from the one
-  // `httpApi` expects. Same runtime shape — cast at this boundary only.
-  const api = httpApi(rig as unknown as Parameters<typeof httpApi>[0], {
+  const api = httpApi(rig, {
     statusMeta: { node, image: "cf.demo.b3nd", backend: "memory" },
   });
-  cached = { api, node };
-  return api;
+
+  // BYTES_ENTITY round-trips opaque bytes only — content-type isn't preserved.
+  // POST: request body → Uint8Array → SaveClient wraps as `{payload: bytes}`.
+  // GET:  rig.read → SaveClient unwraps to Uint8Array → raw body, octet-stream.
+  const rawEncode = resmap.raw("application/octet-stream");
+  const contentGet = httpGetContentApi(rig, {
+    payloadResponseMap: (req, output) => {
+      if (output[1] == null) throw new NotFound();
+      return rawEncode(req, output);
+    },
+  });
+  const contentPost = httpPostContentApi(rig, {
+    payloadDecoder: decoder.raw(),
+  });
+
+  cached = { api, contentGet, contentPost, node };
+  return cached;
 }
 
 function log(event: Record<string, unknown>): void {
   console.log(JSON.stringify({ ts: new Date().toISOString(), ...event }));
+}
+
+function pickHandler(stack: Stack, request: Request, url: URL): Handler {
+  if (url.pathname.startsWith("/api/v1/content/")) {
+    return request.method === "POST" ? stack.contentPost : stack.contentGet;
+  }
+  return stack.api;
 }
 
 export default {
@@ -67,8 +137,9 @@ export default {
       query: url.search || undefined,
     });
     try {
-      const api = await buildApi(env);
-      const res = await api(request);
+      const stack = await buildStack(env);
+      const handler = pickHandler(stack, request, url);
+      const res = await handler(request);
       log({
         kind: "res",
         method: request.method,

@@ -11,9 +11,12 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@bandeira-tech/b3nd-core": "file:../b3nd-core/npm",
-    "@bandeira-tech/b3nd-move": "file:../b3nd-move/npm",
-    "@bandeira-tech/b3nd-save": "file:../b3nd-save/npm"
+    "@jsr/bandeira-tech__b3nd-core": "0.22.0",
+    "@jsr/bandeira-tech__b3nd-move": "^0.15.0",
+    "@jsr/bandeira-tech__b3nd-save": "^0.8.0"
+  },
+  "overrides": {
+    "@jsr/bandeira-tech__b3nd-core": "0.22.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20250101.0",
