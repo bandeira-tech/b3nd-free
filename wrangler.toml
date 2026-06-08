@@ -1,0 +1,9 @@
+name = "cf-demo-b3nd"
+main = "src/worker.ts"
+compatibility_date = "2025-01-15"
+compatibility_flags = ["nodejs_compat"]
+
+# Demo node: in-memory backend, accept-everything routes.
+# State is per-isolate and does NOT survive cold starts — by design.
+[vars]
+B3ND_NODE_NAME = "cf.demo.b3nd"

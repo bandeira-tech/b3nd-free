@@ -1,0 +1,23 @@
+{
+  "name": "cf.demo.b3nd",
+  "version": "0.1.0",
+  "private": true,
+  "description": "B3nd HTTP API node — memory backend, accept-everything routes, deployable to Cloudflare Workers.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "tail": "wrangler tail",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@bandeira-tech/b3nd-core": "file:../b3nd-core/npm",
+    "@bandeira-tech/b3nd-move": "file:../b3nd-move/npm",
+    "@bandeira-tech/b3nd-save": "file:../b3nd-save/npm"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250101.0",
+    "typescript": "^5.6.0",
+    "wrangler": "^3.90.0"
+  }
+}
