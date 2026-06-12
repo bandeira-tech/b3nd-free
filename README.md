@@ -1,6 +1,6 @@
 # cf.demo.b3nd
 
-A deployable B3nd node — three HTTP transports sharing one Rig and one
+A deployable B3nd node — four HTTP transports sharing one Rig and one
 in-memory backend, behind a single CF Worker fetch handler.
 
 **Live:** https://cf-demo-b3nd.rafaelbandeira3.workers.dev
@@ -14,11 +14,14 @@ POST  /api/v1/read?u=<b64-url>        batch read
 POST  /api/v1/observe?u=<b64-url>     NDJSON observe stream
 GET   /api/v1/content/<urlenc-uri>    single-URI read, raw bytes out
 POST  /api/v1/content/<urlenc-uri>    single-URI write, raw body in
+*     /api/v1/mcp                     MCP Streamable HTTP (POST JSON-RPC,
+                                      GET SSE, DELETE to close session)
 ```
 
 `httpApi` serves the first four; `httpGetContentApi` / `httpPostContentApi`
-serve the content facets. They share one Rig with `["**"]` patterns on every
-route — the rig-level "accept everything" — backed by `MemoryStore`
+serve the content facets; `mcpHttpApi` serves MCP per the 2025-03-26
+Streamable HTTP transport spec. They share one Rig with `["**"]` patterns
+on every route — the rig-level "accept everything" — backed by `MemoryStore`
 (b3nd-save) over `BYTES_ENTITY`.
 
 Everything is opaque bytes on the storage side. The content endpoints
@@ -59,7 +62,7 @@ Installed from JSR via npm's `@jsr/*` shim (configured in `.npmrc`):
 
 ```
 @jsr/bandeira-tech__b3nd-core   0.22.0    (pinned, see overrides)
-@jsr/bandeira-tech__b3nd-move   ^0.15.0
+@jsr/bandeira-tech__b3nd-move   ^0.17.1
 @jsr/bandeira-tech__b3nd-save   ^0.8.0
 ```
 

@@ -1,12 +1,13 @@
 /**
  * cf.demo.b3nd — B3nd node, in-memory backend, accept-everything routes.
  *
- * Three transports share one Rig and one fetch handler:
+ * Four transports share one Rig and one fetch handler:
  *
  *   GET  /api/v1/status               ─► httpApi              (rig.status)
  *   POST /api/v1/{receive,read,observe} ─► httpApi
  *   GET  /api/v1/content/<uri>        ─► httpGetContentApi    (rig.read, JSON)
  *   POST /api/v1/content/<uri>        ─► httpPostContentApi   (rig.receive)
+ *   *    /api/v1/mcp                  ─► mcpHttpApi           (MCP Streamable HTTP)
  *
  * State lives in the isolate's heap. Cold starts wipe it — by design.
  */
@@ -23,6 +24,7 @@ import {
   type PayloadDecoder,
 } from "@jsr/bandeira-tech__b3nd-move/http-post-content/service";
 import { payloadDecoder as decoderRaw } from "@jsr/bandeira-tech__b3nd-move/http-post-content/payload-decoder";
+import { mcpHttpApi } from "@jsr/bandeira-tech__b3nd-move/mcp/http/service";
 
 // JSR-published .d.ts emits `payloadResponseMap` / `payloadDecoder` as `{}`
 // (upstream b3nd-move type-emit bug; runtime is correct). Re-typing locally.
@@ -72,6 +74,7 @@ interface Stack {
   api: Handler;
   contentGet: Handler;
   contentPost: Handler;
+  mcp: Handler;
   node: string;
 }
 
@@ -111,7 +114,9 @@ async function buildStack(env: Env): Promise<Stack> {
     payloadDecoder: decoder.raw(),
   });
 
-  cached = { api, contentGet, contentPost, node };
+  const mcp = mcpHttpApi(rig, { name: "cf.demo.b3nd", version: "0.1.0" });
+
+  cached = { api, contentGet, contentPost, mcp, node };
   return cached;
 }
 
@@ -120,6 +125,9 @@ function log(event: Record<string, unknown>): void {
 }
 
 function pickHandler(stack: Stack, request: Request, url: URL): Handler {
+  if (url.pathname.startsWith("/api/v1/mcp")) {
+    return stack.mcp;
+  }
   if (url.pathname.startsWith("/api/v1/content/")) {
     return request.method === "POST" ? stack.contentPost : stack.contentGet;
   }
