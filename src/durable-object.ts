@@ -91,10 +91,10 @@ export class B3ndDo extends DurableObject<Env> {
     };
 
     const store = new SqliteStore(TABLE_PREFIX, executor);
-    // SqliteStore.provisionEntity is a no-op; the CREATE TABLE above
-    // is the only provisioning step. Still call entitySupport to get
-    // the BYTES_ENTITY meta the SaveClient needs.
-    void store.entitySupport(BYTES_ENTITY);
+    // Provision BYTES_ENTITY so SqliteStore tracks it for status.schema.
+    // The DDL above already created the underlying table — provisionEntity
+    // only records the schema name on the store.
+    void store.provisionEntity(store.entitySupport(BYTES_ENTITY));
     const client = new SaveClient(mapToBytes, BYTES_ENTITY, store);
 
     this.rig = new Rig({
@@ -107,14 +107,7 @@ export class B3ndDo extends DurableObject<Env> {
 
     const node = env.B3ND_NODE_NAME ?? "cf.demo.b3nd";
     this.httpHandler = httpApi(this.rig, {
-      // SqliteStore.status() omits `schema`; surface it ourselves so
-      // schema-driven UIs (webrig) can build their root nav.
-      statusMeta: {
-        node,
-        image: "cf.demo.b3nd",
-        backend: "do-sqlite",
-        schema: ["entity:bytes"],
-      },
+      statusMeta: { node, image: "cf.demo.b3nd", backend: "do-sqlite" },
     });
 
     const rawEncode = resmap.raw("application/octet-stream");
