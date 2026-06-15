@@ -7,3 +7,6 @@ dist/
 
 # Playwright MCP session artifacts
 .playwright-mcp/
+
+# Local Claude state
+.claude/

@@ -5,14 +5,18 @@ the deployed stack to pick it up.
 
 ## The fleet
 
-| Surface             | Where                                  | Owns        | URL                                                    |
-|---------------------|----------------------------------------|-------------|--------------------------------------------------------|
-| HTTP API + WS + MCP | Worker `cf-demo-b3nd`                  | `B3ndDo` DO | https://cf-demo-b3nd.rafaelbandeira3.workers.dev       |
-| Content API         | Worker `cf-demo-b3nd-content`          | —           | https://cf-demo-b3nd-content.rafaelbandeira3.workers.dev |
-| Web UI              | Cloudflare Pages `b3nd-web-rig`        | —           | https://b3nd-web-rig.pages.dev                         |
-| Lib `b3nd-core`     | JSR `@bandeira-tech/b3nd-core`         | —           | https://jsr.io/@bandeira-tech/b3nd-core                |
-| Lib `b3nd-move`     | JSR `@bandeira-tech/b3nd-move`         | —           | https://jsr.io/@bandeira-tech/b3nd-move                |
-| Lib `b3nd-save`     | JSR `@bandeira-tech/b3nd-save`         | —           | https://jsr.io/@bandeira-tech/b3nd-save                |
+| Surface             | Where                                  | Owns        |
+|---------------------|----------------------------------------|-------------|
+| HTTP API + WS + MCP | Worker `cf-demo-b3nd`                  | `B3ndDo` DO |
+| Content API         | Worker `cf-demo-b3nd-content`          | —           |
+| Web UI              | Cloudflare Pages `b3nd-web-rig`        | —           |
+| Lib `b3nd-core`     | JSR `@bandeira-tech/b3nd-core`         | —           |
+| Lib `b3nd-move`     | JSR `@bandeira-tech/b3nd-move`         | —           |
+| Lib `b3nd-save`     | JSR `@bandeira-tech/b3nd-save`         | —           |
+
+Deployed Workers/Pages live under your own `*.workers.dev` /
+`*.pages.dev` subdomain — substitute it wherever this doc says
+`<your-worker>` below.
 
 Both Workers + Pages consume the three libs via JSR. The npm-side shim
 is `@jsr/bandeira-tech__<lib>` (configured via `.npmrc` pointing
@@ -84,7 +88,7 @@ npm run typecheck
 # 3. deploy both Workers in one shot (http first, then content)
 env -u CLOUDFLARE_API_TOKEN sh -c 'npm run deploy'
 # 4. smoke
-curl -sS https://cf-demo-b3nd.rafaelbandeira3.workers.dev/api/v1/status
+curl -sS https://<your-worker>/api/v1/status
 # 5. commit + push
 git add package.json package-lock.json && git commit -m "chore: bump …"
 git push
@@ -130,8 +134,7 @@ Local dev:
 npm run dev   # :5555 — talks to whatever instances.json points at
 ```
 
-`public/instances.json` controls which backends the UI connects to
-(default: `cf-demo-b3nd.rafaelbandeira3.workers.dev`).
+`public/instances.json` controls which backends the UI connects to.
 
 ## When you change a lib used by both Workers + Pages
 
@@ -149,7 +152,7 @@ cd ~/ws/cf.demo.b3nd
 cat > /tmp/ws-smoke.mjs <<'EOF'
 import { WebSocketClient } from "@jsr/bandeira-tech__b3nd-move/ws/client";
 import { HttpClient } from "@jsr/bandeira-tech__b3nd-move/http/client";
-const HOST = "cf-demo-b3nd.rafaelbandeira3.workers.dev";
+const HOST = "<your-worker>";   // e.g. cf-demo-b3nd.<your-subdomain>.workers.dev
 const ws = new WebSocketClient({ url: `wss://${HOST}/api/v1/ws`, reconnect: { enabled: false }});
 const http = new HttpClient({ url: `https://${HOST}` });
 const ac = new AbortController();

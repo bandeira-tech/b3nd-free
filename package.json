@@ -2,7 +2,20 @@
   "name": "cf.demo.b3nd",
   "version": "0.1.0",
   "private": true,
-  "description": "B3nd HTTP API node — memory backend, accept-everything routes, deployable to Cloudflare Workers.",
+  "description": "B3nd HTTP API node — two Cloudflare Workers + one Durable Object holding the Rig and a SqliteStore.",
+  "license": "MIT",
+  "author": "B3nd",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rafb43/cf.demo.b3nd.git"
+  },
+  "keywords": [
+    "b3nd",
+    "cloudflare",
+    "workers",
+    "durable-objects",
+    "depin"
+  ],
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",

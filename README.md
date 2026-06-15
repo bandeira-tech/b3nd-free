@@ -1,15 +1,21 @@
 # cf.demo.b3nd
 
-A deployable B3nd node — two Workers + one Durable Object holding the
-single Rig + persistent SqliteStore. WebSocket lives on the same DO.
+A deployable [B3nd](https://jsr.io/@bandeira-tech) node — two
+Cloudflare Workers + one Durable Object holding the single Rig +
+persistent SqliteStore. WebSocket lives on the same DO.
 
-**Live URLs:**
+This image is one of several B3nd "node images" — a fully wired b3nd
+node packaged as a deployable artifact. The libs (`b3nd-core`,
+`b3nd-move`, `b3nd-save`) ship from JSR; this repo is the integration
+example targeting Cloudflare Workers + DO.
 
-| Service             | URL                                                                | Owns                              |
-|---------------------|--------------------------------------------------------------------|-----------------------------------|
-| HTTP API + WS + MCP | https://cf-demo-b3nd.rafaelbandeira3.workers.dev                   | `B3ndDo` class (script-owner)     |
-| Content API         | https://cf-demo-b3nd-content.rafaelbandeira3.workers.dev           | cross-script binding to same DO   |
-| Web rig (UI)        | https://b3nd-web-rig.pages.dev                                     | static; talks to both Workers     |
+**Surfaces this image exposes** (URLs are deployment-specific — fill
+in your own subdomain):
+
+| Service             | Owns                              |
+|---------------------|-----------------------------------|
+| HTTP API + WS + MCP | `B3ndDo` class (script-owner)     |
+| Content API         | cross-script binding to same DO   |
 
 ## Surface
 
@@ -134,12 +140,14 @@ the cached OAuth token from `wrangler login`.
 
 ## Verifying the WebSocket
 
+Against a local `wrangler dev`:
+
 ```ts
 import { WebSocketClient } from "@jsr/bandeira-tech__b3nd-move/ws/client";
 import { HttpClient } from "@jsr/bandeira-tech__b3nd-move/http/client";
 
-const ws = new WebSocketClient({ url: "wss://cf-demo-b3nd.rafaelbandeira3.workers.dev/api/v1/ws" });
-const http = new HttpClient({ url: "https://cf-demo-b3nd.rafaelbandeira3.workers.dev" });
+const ws = new WebSocketClient({ url: "ws://localhost:8787/api/v1/ws" });
+const http = new HttpClient({ url: "http://localhost:8787" });
 
 const ac = new AbortController();
 (async () => {
@@ -152,8 +160,21 @@ await http.receive([["bytes://demo/live", new TextEncoder().encode("hello")]]);
 // → console: fired: [ 'bytes://demo/live' ]
 ```
 
+For a deployed instance, swap to `wss://<your-worker>/api/v1/ws` and
+`https://<your-worker>`.
+
 ## Next images
 
 This folder is one image. Future images live next to it as their own
 folders (e.g. `fly.api.b3nd`, `aws.lambda.b3nd`, `cf.kv.b3nd`) sharing
 the same wiring approach with different transport hosts and backends.
+
+## Related
+
+- [`@bandeira-tech/b3nd-core`](https://jsr.io/@bandeira-tech/b3nd-core) — Rig, identity, routing primitives
+- [`@bandeira-tech/b3nd-move`](https://jsr.io/@bandeira-tech/b3nd-move) — HTTP/WS/MCP transports
+- [`@bandeira-tech/b3nd-save`](https://jsr.io/@bandeira-tech/b3nd-save) — pluggable stores (memory, SQLite, Postgres, …)
+
+## License
+
+MIT. See [LICENSE](./LICENSE).
