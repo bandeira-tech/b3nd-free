@@ -1,9 +1,18 @@
 name = "cf-demo-b3nd"
-main = "src/worker.ts"
+main = "src/http-worker.ts"
 compatibility_date = "2025-01-15"
 compatibility_flags = ["nodejs_compat"]
 
-# Demo node: in-memory backend, accept-everything routes.
-# State is per-isolate and does NOT survive cold starts — by design.
+# HTTP-API worker. Owns the B3ndDo Durable Object class (the singleton
+# named "rig" holds the SqliteStore + Rig). Sibling content worker
+# (see wrangler.content.toml) cross-script-binds to the same class.
 [vars]
 B3ND_NODE_NAME = "cf.demo.b3nd"
+
+[[durable_objects.bindings]]
+name = "B3ND_DO"
+class_name = "B3ndDo"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["B3ndDo"]

@@ -1,0 +1,14 @@
+name = "cf-demo-b3nd-content"
+main = "src/content-worker.ts"
+compatibility_date = "2025-01-15"
+compatibility_flags = ["nodejs_compat"]
+
+# Content worker — only handles /api/v1/content/{GET,POST}. Has NO DO
+# class of its own; cross-script binding to the B3ndDo class living in
+# the sibling `cf-demo-b3nd` script keeps every read/write hitting the
+# same singleton ("rig"), so storage stays single-source.
+
+[[durable_objects.bindings]]
+name = "B3ND_DO"
+class_name = "B3ndDo"
+script_name = "cf-demo-b3nd"

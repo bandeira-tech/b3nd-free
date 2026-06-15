@@ -6,8 +6,12 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
+    "dev:content": "wrangler dev -c wrangler.content.toml --port 8789",
+    "deploy": "wrangler deploy && wrangler deploy -c wrangler.content.toml",
+    "deploy:http": "wrangler deploy",
+    "deploy:content": "wrangler deploy -c wrangler.content.toml",
     "tail": "wrangler tail",
+    "tail:content": "wrangler tail -c wrangler.content.toml",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
