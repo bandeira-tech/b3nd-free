@@ -1,5 +1,5 @@
 {
-  "name": "cf.demo.b3nd",
+  "name": "b3nd-free-cloudflare",
   "version": "0.1.0",
   "private": true,
   "description": "B3nd HTTP API node — two Cloudflare Workers + one Durable Object holding the Rig and a SqliteStore.",
@@ -7,7 +7,8 @@
   "author": "B3nd",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/rafb43/cf.demo.b3nd.git"
+    "url": "git+https://github.com/rafb43/b3nd-free.git",
+    "directory": "src/cloudflare"
   },
   "keywords": [
     "b3nd",

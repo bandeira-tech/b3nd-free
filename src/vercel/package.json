@@ -1,0 +1,41 @@
+{
+  "name": "b3nd-free-vercel",
+  "version": "0.1.0",
+  "private": true,
+  "description": "B3nd HTTP API node — two Vercel Edge Functions backed by Neon Postgres.",
+  "license": "MIT",
+  "author": "B3nd",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rafb43/b3nd-free.git",
+    "directory": "src/vercel"
+  },
+  "keywords": [
+    "b3nd",
+    "vercel",
+    "edge",
+    "neon",
+    "postgres",
+    "depin"
+  ],
+  "type": "module",
+  "scripts": {
+    "dev": "vercel dev",
+    "deploy": "vercel --prod",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@jsr/bandeira-tech__b3nd-core": "0.22.0",
+    "@jsr/bandeira-tech__b3nd-move": "^0.17.1",
+    "@jsr/bandeira-tech__b3nd-save": "0.8.1",
+    "@neondatabase/serverless": "^0.10.0"
+  },
+  "overrides": {
+    "@jsr/bandeira-tech__b3nd-core": "0.22.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.6.0",
+    "vercel": "^39.0.0"
+  }
+}

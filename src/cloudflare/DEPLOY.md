@@ -28,7 +28,7 @@ The env-injected `CLOUDFLARE_API_TOKEN` lacks the right scopes. Use
 OAuth instead, and run every wrangler command with the env token unset:
 
 ```sh
-env -u CLOUDFLARE_API_TOKEN sh -c 'cd ~/ws/cf.demo.b3nd && npx wrangler login'
+env -u CLOUDFLARE_API_TOKEN sh -c 'cd ~/ws/b3nd-free/src/cloudflare && npx wrangler login'
 ```
 
 For every later `wrangler` / `npm run deploy` call, prefix with
@@ -77,10 +77,10 @@ Result: `npm install` with a caret range (`^0.8.1`) often fails with
    This bakes the URL into `package.json`; switch back to the exact
    semver pin once the cache rolls over.
 
-## Bump + redeploy: cf.demo.b3nd (both Workers)
+## Bump + redeploy: cloudflare image (both Workers)
 
 ```sh
-cd ~/ws/cf.demo.b3nd
+cd ~/ws/b3nd-free/src/cloudflare
 # 1. bump exact versions in package.json (e.g. b3nd-save 0.8.1 → 0.9.0)
 # 2. install
 npm install
@@ -139,7 +139,7 @@ npm run dev   # :5555 — talks to whatever instances.json points at
 ## When you change a lib used by both Workers + Pages
 
 1. Publish the lib (steps above) — `deno publish`.
-2. Bump cf.demo.b3nd, redeploy both Workers.
+2. Bump the cloudflare image, redeploy both Workers.
 3. Bump b3nd-web-rig, rebuild, redeploy Pages.
 4. Smoke each surface; for the WS path, `wscat` or a quick Node script
    with `WebSocketClient` from `@jsr/bandeira-tech__b3nd-move/ws/client`
@@ -148,7 +148,7 @@ npm run dev   # :5555 — talks to whatever instances.json points at
 ## Verifying the WebSocket end-to-end
 
 ```sh
-cd ~/ws/cf.demo.b3nd
+cd ~/ws/b3nd-free/src/cloudflare
 cat > /tmp/ws-smoke.mjs <<'EOF'
 import { WebSocketClient } from "@jsr/bandeira-tech__b3nd-move/ws/client";
 import { HttpClient } from "@jsr/bandeira-tech__b3nd-move/http/client";
