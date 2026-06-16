@@ -1,16 +1,16 @@
 /**
- * Per-isolate cached Rig + PostgresStore over Neon.
+ * Per-isolate cached Rig + PostgresStore over a plain `pg.Pool`.
  *
- * Edge isolates are reused between requests when warm — we cache the
- * `Rig` on `globalThis` so we only build the pool, provision the table,
- * and wire the SaveClient once per cold start. Mirrors the
- * "one Rig per DO" shape of the cloudflare image, except here the
- * singleton is per-isolate rather than per-DO.
+ * Node-runtime function — Edge runtime rejects the JSR-shimmed
+ * b3nd-move package outright. Cold starts ~200ms slower but the rest
+ * of the model is identical: one `Rig` instance per warm isolate,
+ * cached on `globalThis`, all reads/writes flow through the same
+ * Postgres database.
  *
  * The SqlExecutor adapter is the Postgres analogue of cloudflare's
  * SqliteExecutor: same shape, different driver.
  */
-import { Pool } from "@neondatabase/serverless";
+import pg from "pg";
 import { connection, Rig } from "@jsr/bandeira-tech__b3nd-core/rig";
 import { mapToBytes, SaveClient } from "@jsr/bandeira-tech__b3nd-save/clients";
 import { BYTES_ENTITY } from "@jsr/bandeira-tech__b3nd-save";
@@ -31,7 +31,7 @@ declare global {
 }
 
 async function build(databaseUrl: string): Promise<CachedRig> {
-  const pool = new Pool({ connectionString: databaseUrl });
+  const pool = new pg.Pool({ connectionString: databaseUrl });
 
   const executor: SqlExecutor = {
     query: async (sql, args = []) => {

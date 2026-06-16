@@ -1,28 +1,75 @@
 # Deployment playbook — vercel image
 
-Setup is more involved than the cloudflare image because the store
-lives outside the compute layer. Steps:
+The store lives outside the compute layer (Neon Postgres), so setup
+has more pieces than the cloudflare image. The fast path is scripted
+end-to-end — manual CLI flow lives further down as a fallback.
 
-1. Provision a free Neon project.
-2. Set `DATABASE_URL` on the Vercel project (and `.env.local` for
-   `vercel dev`).
-3. `vercel --prod`.
+## Scripted path (recommended)
 
-## One-time: Neon
+One-time: fetch two API tokens, drop them in `.env.local`.
 
-Free tier: 0.5 GB storage, one project. Suspends after ~5 min idle —
-first request after suspend incurs a wake-up of ~500ms–1s.
+- **Vercel token** — Vercel dashboard → Account settings → Tokens
+- **Neon API key** — Neon console → Account settings → API keys
+  *(skip this if you already have a connection string)*
+
+```sh
+cd ~/ws/b3nd-free/src/vercel
+cat > .env.local <<EOF
+VERCEL_TOKEN=...
+NEON_API_KEY=...
+# OR, if you already provisioned a Neon project manually:
+# NEON_CS=postgres://...neon.tech/...?sslmode=require
+EOF
+```
+
+Then:
+
+```sh
+npm install
+npm run provision           # create Vercel project, set env, write .vercel/
+npm run provision:deploy    # same + vercel --prod in one shot
+```
+
+`provision.sh` is idempotent — rerun-safe. It will:
+
+1. Reuse `$NEON_CS` if set, otherwise create-or-find a Neon project
+   named `b3nd-free` via `$NEON_API_KEY` and fetch its pooled
+   connection URI.
+2. Get-or-create a Vercel project named `b3nd-free-vercel`.
+3. Write `.vercel/project.json` so `vercel --prod` runs without
+   prompts.
+4. Upsert `DATABASE_URL` on production / preview / development.
+
+Overrides: `PROJECT_NAME`, `NEON_PROJECT_NAME`, `NEON_REGION` (default
+`aws-us-east-1`) via env.
+
+Smoke (after `--deploy`, Vercel prints the URL):
+
+```sh
+curl -sS https://<your-app>.vercel.app/api/v1/status
+curl -X POST --data-binary "hi" \
+  "https://<your-app>.vercel.app/api/v1/content/bytes%3A%2F%2Fdemo%2Fhi"
+curl "https://<your-app>.vercel.app/api/v1/content/bytes%3A%2F%2Fdemo%2Fhi"
+# → "hi"
+```
+
+Teardown (deletes the Vercel project + removes `.vercel/`; Neon
+project is left alone, delete from the console if you provisioned it):
+
+```sh
+npm run teardown
+```
+
+## Manual path (fallback if scripts break)
+
+Free Neon tier: 0.5 GB storage, one project. Suspends after ~5 min
+idle — first request after suspend incurs a wake-up of ~500ms–1s.
 
 1. Create a project at https://console.neon.tech.
-2. Copy the connection string from the dashboard. It looks like:
-   ```
-   postgres://<user>:<pwd>@<host>.neon.tech/<db>?sslmode=require
-   ```
+2. Copy the connection string. Looks like
+   `postgres://<user>:<pwd>@<host>.neon.tech/<db>?sslmode=require`.
 3. The `b3nd_BYTES_data` table is auto-provisioned on the first
-   request after each cold start (`CREATE TABLE IF NOT EXISTS`). No
-   migrations needed.
-
-## One-time: Vercel
+   request after each cold start (`CREATE TABLE IF NOT EXISTS`).
 
 ```sh
 cd ~/ws/b3nd-free/src/vercel
@@ -32,11 +79,6 @@ npx vercel env add DATABASE_URL production
 # paste the Neon connection string when prompted
 npx vercel env add DATABASE_URL preview        # optional
 npx vercel env add DATABASE_URL development    # optional
-```
-
-For local dev, mirror it locally:
-
-```sh
 echo "DATABASE_URL=postgres://...neon.tech/...?sslmode=require" > .env.local
 ```
 
@@ -89,13 +131,16 @@ TRUNCATE TABLE b3nd_BYTES_data;
 
 ## Tradeoffs vs the cloudflare image
 
-| Concern         | cloudflare                          | vercel                                  |
-|-----------------|-------------------------------------|-----------------------------------------|
-| Storage         | DO SQLite (per-instance)            | Neon Postgres (external, shared)        |
-| State lifetime  | DO singleton, always-on             | Per-isolate cache, shared via Postgres  |
-| WebSocket       | Yes (`/api/v1/ws`)                  | No — NDJSON observe substitute          |
-| Cold start      | ~10ms                               | ~50–100ms warm, ~500ms+ if Neon paused |
-| Free-tier cap   | 100k DO requests/day, 1 GB SQLite   | 100 GB-h Edge, 1 M req, 0.5 GB DB       |
+| Concern         | cloudflare                          | vercel                                   |
+|-----------------|-------------------------------------|------------------------------------------|
+| Runtime         | Workers (V8 isolate)                | Node serverless (Vercel Edge rejects     |
+|                 |                                     | the JSR shim + MCP SDK module graph)     |
+| Storage         | DO SQLite (per-instance)            | Neon Postgres (external, shared)         |
+| State lifetime  | DO singleton, always-on             | Per-isolate cache, shared via Postgres   |
+| WebSocket       | Yes (`/api/v1/ws`)                  | No — NDJSON observe substitute           |
+| MCP             | Yes (`/api/v1/mcp`)                 | No — 404'd                               |
+| Cold start      | ~10ms                               | ~200–500ms warm, ~1–2s on Neon resume    |
+| Free-tier cap   | 100k DO requests/day, 1 GB SQLite   | 100 GB-h compute, 1 M req, 0.5 GB DB     |
 
 ## Rolling back
 
