@@ -1,24 +1,23 @@
 /**
- * Per-isolate cached Rig + PostgresStore over a plain `pg.Pool`.
- *
- * Node-runtime function — Vercel Edge's bundler maintains a
- * service-wide blocklist on `@jsr/bandeira-tech__b3nd-move` (keyed on
- * the package name, not its content), so Edge is unreachable for this
- * image until either Vercel updates that list or we vendor b3nd-move
- * into a local bundle. Cold starts ~200ms slower on Node but
- * everything else works.
+ * Per-isolate cached Rig + PostgresStore over Neon — back on Edge by
+ * pre-bundling b3nd-move + b3nd-save + b3nd-core into `b3nd-bundle.js`.
+ * Vercel's Edge bundler never resolves a `@jsr/*` specifier and so
+ * never fires its blocklist on `b3nd-move`. Neon's serverless driver
+ * is Edge-safe by itself.
  *
  * The SqlExecutor adapter is the Postgres analogue of cloudflare's
  * SqliteExecutor: same shape, different driver.
  */
-import pg from "pg";
-import { connection, Rig } from "@jsr/bandeira-tech__b3nd-core/rig";
-import { mapToBytes, SaveClient } from "@jsr/bandeira-tech__b3nd-save/clients";
-import { BYTES_ENTITY } from "@jsr/bandeira-tech__b3nd-save";
+import { Pool } from "@neondatabase/serverless";
 import {
+  BYTES_ENTITY,
+  connection,
+  mapToBytes,
   PostgresStore,
+  Rig,
+  SaveClient,
   type SqlExecutor,
-} from "@jsr/bandeira-tech__b3nd-save/postgres";
+} from "./b3nd-bundle.js";
 
 const TABLE_PREFIX = "b3nd";
 
@@ -32,7 +31,7 @@ declare global {
 }
 
 async function build(databaseUrl: string): Promise<CachedRig> {
-  const pool = new pg.Pool({ connectionString: databaseUrl });
+  const pool = new Pool({ connectionString: databaseUrl });
 
   const executor: SqlExecutor = {
     query: async (sql, args = []) => {
