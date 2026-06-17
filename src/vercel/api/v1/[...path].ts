@@ -3,11 +3,12 @@
  * `/api/v1/content/*` (which belongs to the sibling content function).
  *
  * Mirrors the cloudflare HTTP worker except WS and MCP. WS is dropped
- * because Vercel free-tier doesn't support long-lived upgrades; MCP
- * is dropped because `@modelcontextprotocol/sdk`'s barrel pulls in
- * `node:tls`/`http`/`stream` and Vercel Edge rejects the JSR-shimmed
- * b3nd-move package anyway. Default Node runtime is used (omitting
- * the `config` export).
+ * because Vercel free-tier doesn't support long-lived upgrades. MCP is
+ * dropped because Vercel Edge's bundler keeps `b3nd-move` on a service-
+ * wide blocklist (keyed on the package name, not content — confirmed
+ * with a fresh-project diagnostic on 2026-06-17, even on b3nd-move
+ * 0.18.1 with zero SDK references). Default Node runtime is used
+ * (omitting the `config` export).
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { httpApi } from "@jsr/bandeira-tech__b3nd-move/http/service";

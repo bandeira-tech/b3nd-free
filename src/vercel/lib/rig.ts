@@ -1,11 +1,12 @@
 /**
  * Per-isolate cached Rig + PostgresStore over a plain `pg.Pool`.
  *
- * Node-runtime function — Edge runtime rejects the JSR-shimmed
- * b3nd-move package outright. Cold starts ~200ms slower but the rest
- * of the model is identical: one `Rig` instance per warm isolate,
- * cached on `globalThis`, all reads/writes flow through the same
- * Postgres database.
+ * Node-runtime function — Vercel Edge's bundler maintains a
+ * service-wide blocklist on `@jsr/bandeira-tech__b3nd-move` (keyed on
+ * the package name, not its content), so Edge is unreachable for this
+ * image until either Vercel updates that list or we vendor b3nd-move
+ * into a local bundle. Cold starts ~200ms slower on Node but
+ * everything else works.
  *
  * The SqlExecutor adapter is the Postgres analogue of cloudflare's
  * SqliteExecutor: same shape, different driver.
