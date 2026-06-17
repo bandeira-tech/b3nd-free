@@ -30,7 +30,7 @@
   },
   "dependencies": {
     "@jsr/bandeira-tech__b3nd-core": "0.22.0",
-    "@jsr/bandeira-tech__b3nd-move": "0.18.1",
+    "@jsr/bandeira-tech__b3nd-move": "0.18.2",
     "@jsr/bandeira-tech__b3nd-save": "0.8.1",
     "@neondatabase/serverless": "^0.10.0"
   },
