@@ -1,0 +1,11 @@
+{
+  "name": "b3nd-web-rig-staging",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cloudflare Pages staging mirror of b3nd-web-rig. Builds the sibling repo and deploys it under a separate Pages project so we can validate before promoting to prod.",
+  "type": "module",
+  "scripts": {
+    "build": "bash scripts/build.sh",
+    "deploy": "bash scripts/deploy.sh"
+  }
+}

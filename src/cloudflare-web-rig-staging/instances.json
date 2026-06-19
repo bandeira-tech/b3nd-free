@@ -1,0 +1,19 @@
+{
+  "defaults": {
+    "backend": "memory"
+  },
+  "backends": {
+    "memory": {
+      "name": "Staging sandbox (in-memory)",
+      "baseUrl": "memory://"
+    },
+    "vercel-demo": {
+      "name": "b3nd-free / vercel (Edge + Neon)",
+      "baseUrl": "https://b3nd-free-vercel.vercel.app"
+    },
+    "cf-demo": {
+      "name": "b3nd-free / cloudflare (Workers + DO)",
+      "baseUrl": "https://cf-demo-b3nd.rafaelbandeira3.workers.dev"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+# Cloudflare Pages config for the staging mirror of b3nd-web-rig.
+# We don't ship code from this directory — the dist/ is produced by the
+# sibling repo at ~/ws/b3nd-web-rig. The deploy script below builds
+# there, copies our staging instances.json over the prod one, then runs
+# `wrangler pages deploy` against this project name.
+
+name = "b3nd-web-rig-staging"
+pages_build_output_dir = "../../../b3nd-web-rig/dist"
+compatibility_date = "2025-01-15"
