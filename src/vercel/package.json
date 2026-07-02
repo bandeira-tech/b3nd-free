@@ -26,7 +26,8 @@
     "provision:deploy": "bash scripts/provision.sh --deploy",
     "teardown": "bash scripts/teardown.sh",
     "typecheck": "npm run bundle && tsc --noEmit",
-    "bundle": "node scripts/bundle.mjs"
+    "bundle": "node scripts/bundle.mjs",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "@jsr/bandeira-tech__b3nd-core": "0.22.0",

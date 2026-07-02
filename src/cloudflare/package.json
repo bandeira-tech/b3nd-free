@@ -26,7 +26,8 @@
     "deploy:content": "wrangler deploy -c wrangler.content.toml",
     "tail": "wrangler tail",
     "tail:content": "wrangler tail -c wrangler.content.toml",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "@jsr/bandeira-tech__b3nd-core": "0.22.0",

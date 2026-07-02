@@ -87,12 +87,20 @@ npm install
 npm run typecheck
 # 3. deploy both Workers in one shot (http first, then content)
 env -u CLOUDFLARE_API_TOKEN sh -c 'npm run deploy'
-# 4. smoke
-curl -sS https://<your-worker>/api/v1/status
+# 4. smoke (BASE_URL = HTTP worker, CONTENT_URL = content worker)
+BASE_URL=https://<your-http-worker> \
+CONTENT_URL=https://<your-content-worker> \
+npm run smoke
 # 5. commit + push
 git add package.json package-lock.json && git commit -m "chore: bump …"
 git push
 ```
+
+`npm run smoke` runs `scripts/smoke.mjs`: status check, content
+write+read round-trip, and an MCP initialize. Set `BASE_URL` to the
+HTTP worker URL and `CONTENT_URL` to the content worker URL (they are
+separate `*.workers.dev` subdomains). `CONTENT_URL` defaults to
+`BASE_URL` for local dev when both workers share a host.
 
 Per-Worker deploys (if you only changed one side):
 
