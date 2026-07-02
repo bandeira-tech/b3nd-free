@@ -119,6 +119,13 @@ npm run --silent typecheck
 if [[ "$DEPLOY" == "1" ]]; then
   echo "→ npm run deploy (both Workers)"
   env -u CLOUDFLARE_API_TOKEN sh -c 'npm run deploy'
+  # Run smoke test after deploy if BASE_URL is set.
+  if [[ -n "${BASE_URL:-}" ]]; then
+    echo "→ npm run smoke"
+    npm run smoke
+  else
+    echo "→ skipping smoke (BASE_URL not set; run: BASE_URL=https://<worker> npm run smoke)"
+  fi
 fi
 
 if [[ "$COMMIT" == "1" ]]; then

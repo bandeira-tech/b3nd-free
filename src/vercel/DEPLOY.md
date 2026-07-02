@@ -46,12 +46,11 @@ Overrides: `PROJECT_NAME`, `NEON_PROJECT_NAME`, `NEON_REGION` (default
 Smoke (after `--deploy`, Vercel prints the URL):
 
 ```sh
-curl -sS https://<your-app>.vercel.app/api/v1/status
-curl -X POST --data-binary "hi" \
-  "https://<your-app>.vercel.app/api/v1/content/bytes%3A%2F%2Fdemo%2Fhi"
-curl "https://<your-app>.vercel.app/api/v1/content/bytes%3A%2F%2Fdemo%2Fhi"
-# → "hi"
+BASE_URL=https://<your-app>.vercel.app npm run smoke
 ```
+
+`npm run smoke` runs `scripts/smoke.mjs`: status check and content
+write+read round-trip (`bytes://smoke/<random>` — no real data polluted).
 
 Teardown (deletes the Vercel project + removes `.vercel/`; Neon
 project is left alone, delete from the console if you provisioned it):
@@ -94,11 +93,7 @@ npm run deploy               # vercel --prod
 Smoke (after deploy, `<your-app>` is whatever Vercel assigns):
 
 ```sh
-curl -sS https://<your-app>.vercel.app/api/v1/status
-curl -X POST --data-binary "hi" \
-  "https://<your-app>.vercel.app/api/v1/content/bytes%3A%2F%2Fdemo%2Fhi"
-curl "https://<your-app>.vercel.app/api/v1/content/bytes%3A%2F%2Fdemo%2Fhi"
-# → "hi"
+BASE_URL=https://<your-app>.vercel.app npm run smoke
 ```
 
 ## Bump + redeploy (lib upgrade)
@@ -109,6 +104,8 @@ cd ~/ws/b3nd-free/src/vercel
 npm install
 npm run typecheck
 npm run deploy
+# 2. smoke
+BASE_URL=https://<your-app>.vercel.app npm run smoke
 ```
 
 The JSR caching caveat from the cloudflare image applies here too —
