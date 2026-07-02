@@ -35,7 +35,7 @@ export default async function handler(req: Request): Promise<Response> {
     return httpApi(rig, {
       statusMeta: {
         node: "vercel.demo.b3nd",
-        image: "vercel.demo.b3nd",
+        image: "b3nd-free/vercel",
         backend: "neon-postgres",
       },
     })(req);

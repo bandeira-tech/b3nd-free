@@ -107,7 +107,7 @@ export class B3ndDo extends DurableObject<Env> {
 
     const node = env.B3ND_NODE_NAME ?? "cf.demo.b3nd";
     this.httpHandler = httpApi(this.rig, {
-      statusMeta: { node, image: "cf.demo.b3nd", backend: "do-sqlite" },
+      statusMeta: { node, image: "b3nd-free/cloudflare", backend: "do-sqlite" },
     });
 
     const rawEncode = resmap.raw("application/octet-stream");
