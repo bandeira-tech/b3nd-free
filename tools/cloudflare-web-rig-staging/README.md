@@ -1,5 +1,12 @@
 # b3nd-web-rig — staging mirror
 
+> **Note:** This is deploy tooling for the sibling `b3nd-web-rig` repo —
+> it is **not** a b3nd node image. It lives under `tools/` (not `src/`)
+> because it has no Rig, no store, and no transports. It only works from
+> a machine that has `~/ws/b3nd-web-rig` checked out alongside this repo.
+> Folding it into `b3nd-web-rig/` proper is the natural long-term home,
+> but that is a cross-repo decision left open.
+
 A second Cloudflare Pages deploy of [b3nd-web-rig](https://github.com/bandeira-tech/b3nd-web-rig)
 so we can validate changes against a public URL before promoting to the
 production Pages project.
@@ -21,7 +28,7 @@ The dist itself is built from the sibling repo at
 ## Deploy
 
 ```sh
-cd ~/ws/b3nd-free/src/cloudflare-web-rig-staging
+cd ~/ws/b3nd-free/tools/cloudflare-web-rig-staging
 # one-time per machine: log in via browser (token is too narrow)
 env -u CLOUDFLARE_API_TOKEN npx wrangler@latest login
 npm run deploy

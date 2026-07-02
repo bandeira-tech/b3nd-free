@@ -15,6 +15,14 @@ transports, different compute + storage substrate.
 Each image is an independent npm project — `cd src/<image>` and follow
 its README + DEPLOY playbook.
 
+## Deploy tooling
+
+`tools/` holds deploy tooling that is **not** a node image:
+
+| Tool                                                            | Purpose                                          |
+|-----------------------------------------------------------------|--------------------------------------------------|
+| [`tools/cloudflare-web-rig-staging`](./tools/cloudflare-web-rig-staging) | Cloudflare Pages deploy shim for the sibling `b3nd-web-rig` UI repo. Staging mirror (`b3nd-web-rig-staging.pages.dev`). Builds from `~/ws/b3nd-web-rig` — not self-contained from a fresh clone. Cross-repo consolidation (move it into `b3nd-web-rig/`) is an open decision. |
+
 ## What "image" means
 
 A b3nd node is composed of three pluggable layers:
