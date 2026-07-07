@@ -7,7 +7,9 @@
  * runtime import in any function file.
  */
 export { httpApi } from "@jsr/bandeira-tech__b3nd-move/http/service";
+export { httpOutputsFrame } from "@jsr/bandeira-tech__b3nd-move/codecs/http";
 export { mcpHttpApi } from "@jsr/bandeira-tech__b3nd-move/mcp/http/service";
+export { mcpTextJsonStringify } from "@jsr/bandeira-tech__b3nd-move/codecs/mcp";
 export { httpGetContentApi } from "@jsr/bandeira-tech__b3nd-move/http-get-content/service";
 export { payloadResponseMap } from "@jsr/bandeira-tech__b3nd-move/http-get-content/payload-response-map";
 export { httpPostContentApi } from "@jsr/bandeira-tech__b3nd-move/http-post-content/service";
