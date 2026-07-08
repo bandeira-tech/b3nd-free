@@ -8,7 +8,12 @@
  */
 export const config = { runtime: "edge" };
 
-import { httpApi, mcpHttpApi } from "../../lib/b3nd-bundle.js";
+import {
+  httpApi,
+  httpOutputsFrame,
+  mcpHttpApi,
+  mcpTextJsonStringify,
+} from "../../lib/b3nd-bundle.js";
 import { getRig } from "../../lib/rig";
 import { handle } from "../../lib/cors";
 
@@ -28,11 +33,13 @@ export default async function handler(req: Request): Promise<Response> {
     const { rig } = await getRig(databaseUrl);
     if (url.pathname.startsWith("/api/v1/mcp")) {
       return mcpHttpApi(rig, {
+        codec: mcpTextJsonStringify(),
         name: "vercel.demo.b3nd",
         version: "0.1.0",
       })(req);
     }
     return httpApi(rig, {
+      codec: httpOutputsFrame(),
       statusMeta: {
         node: "vercel.demo.b3nd",
         image: "b3nd-free/vercel",

@@ -30,12 +30,12 @@
     "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
-    "@jsr/bandeira-tech__b3nd-core": "0.22.0",
-    "@jsr/bandeira-tech__b3nd-move": "0.18.2",
-    "@jsr/bandeira-tech__b3nd-save": "0.8.1"
+    "@jsr/bandeira-tech__b3nd-core": "0.24.0",
+    "@jsr/bandeira-tech__b3nd-move": "0.20.0",
+    "@jsr/bandeira-tech__b3nd-save": "0.13.0"
   },
   "overrides": {
-    "@jsr/bandeira-tech__b3nd-core": "0.22.0"
+    "@jsr/bandeira-tech__b3nd-core": "0.24.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20250101.0",

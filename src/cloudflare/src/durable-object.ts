@@ -20,6 +20,11 @@ import {
   type SqliteExecutor,
 } from "@jsr/bandeira-tech__b3nd-save/sqlite";
 import { httpApi } from "@jsr/bandeira-tech__b3nd-move/http/service";
+import { httpOutputsFrame } from "@jsr/bandeira-tech__b3nd-move/codecs/http";
+import { wsApi } from "@jsr/bandeira-tech__b3nd-move/ws/service";
+import { wsJsonEnvelope } from "@jsr/bandeira-tech__b3nd-move/codecs/ws";
+import { mcpHttpApi } from "@jsr/bandeira-tech__b3nd-move/mcp/http/service";
+import { mcpTextJsonStringify } from "@jsr/bandeira-tech__b3nd-move/codecs/mcp";
 import {
   httpGetContentApi,
   type PayloadResponseMap,
@@ -31,8 +36,6 @@ import {
 } from "@jsr/bandeira-tech__b3nd-move/http-post-content/service";
 import { payloadDecoder as decoderRaw } from "@jsr/bandeira-tech__b3nd-move/http-post-content/payload-decoder";
 import { NotFound } from "@jsr/bandeira-tech__b3nd-move/router/errors";
-import { mcpHttpApi } from "@jsr/bandeira-tech__b3nd-move/mcp/http/service";
-import { wsApi } from "@jsr/bandeira-tech__b3nd-move/ws/service";
 
 // Re-typing: JSR .d.ts emits these as `{}` — runtime is correct.
 const resmap = resmapRaw as unknown as {
@@ -107,6 +110,7 @@ export class B3ndDo extends DurableObject<Env> {
 
     const node = env.B3ND_NODE_NAME ?? "cf.demo.b3nd";
     this.httpHandler = httpApi(this.rig, {
+      codec: httpOutputsFrame(),
       statusMeta: { node, image: "b3nd-free/cloudflare", backend: "do-sqlite" },
     });
 
@@ -121,10 +125,11 @@ export class B3ndDo extends DurableObject<Env> {
       payloadDecoder: decoder.raw(),
     });
     this.mcpHandler = mcpHttpApi(this.rig, {
+      codec: mcpTextJsonStringify(),
       name: "cf.demo.b3nd",
       version: "0.1.0",
     });
-    this.wsAttach = wsApi(this.rig);
+    this.wsAttach = wsApi(this.rig, { codec: wsJsonEnvelope() });
   }
 
   override async fetch(request: Request): Promise<Response> {
