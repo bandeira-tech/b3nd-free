@@ -24,15 +24,11 @@ is `@jsr/bandeira-tech__<lib>` (configured via `.npmrc` pointing
 
 ## Cloudflare auth (one-time per machine)
 
-The env-injected `CLOUDFLARE_API_TOKEN` lacks the right scopes. Use
-OAuth instead, and run every wrangler command with the env token unset:
+Log in via OAuth — wrangler will open a browser tab:
 
 ```sh
-env -u CLOUDFLARE_API_TOKEN sh -c 'cd ~/ws/b3nd-free/src/cloudflare && npx wrangler login'
+cd ~/ws/b3nd-free/src/cloudflare && npx wrangler login
 ```
-
-For every later `wrangler` / `npm run deploy` call, prefix with
-`env -u CLOUDFLARE_API_TOKEN sh -c '…'`.
 
 ## Library release (b3nd-core / b3nd-move / b3nd-save)
 
@@ -86,7 +82,7 @@ cd ~/ws/b3nd-free/src/cloudflare
 npm install
 npm run typecheck
 # 3. deploy both Workers in one shot (http first, then content)
-env -u CLOUDFLARE_API_TOKEN sh -c 'npm run deploy'
+npm run deploy
 # 4. smoke (BASE_URL = HTTP worker, CONTENT_URL = content worker)
 BASE_URL=https://<your-http-worker> \
 CONTENT_URL=https://<your-content-worker> \
@@ -105,8 +101,8 @@ separate `*.workers.dev` subdomains). `CONTENT_URL` defaults to
 Per-Worker deploys (if you only changed one side):
 
 ```sh
-env -u CLOUDFLARE_API_TOKEN sh -c 'npm run deploy:http'
-env -u CLOUDFLARE_API_TOKEN sh -c 'npm run deploy:content'
+npm run deploy:http
+npm run deploy:content
 ```
 
 Local dev (no auth needed):
@@ -126,11 +122,10 @@ cd ~/ws/b3nd-web-rig
 npm install
 npm run build      # writes dist/
 # 2. deploy
-env -u CLOUDFLARE_API_TOKEN sh -c '\
-  npx wrangler pages deploy dist \
-    --project-name b3nd-web-rig \
-    --branch main \
-    --commit-dirty=true'
+npx wrangler pages deploy dist \
+  --project-name b3nd-web-rig \
+  --branch main \
+  --commit-dirty=true
 # 3. commit + push
 git add package.json package-lock.json && git commit -m "chore: bump …"
 git push

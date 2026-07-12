@@ -134,9 +134,6 @@ npm run tail             # stream JSON request/response logs from http worker
 npm run tail:content     # ditto for content worker
 ```
 
-If `CLOUDFLARE_API_TOKEN` is set in the shell with the wrong scopes,
-prefix with `env -u CLOUDFLARE_API_TOKEN` so wrangler falls back to
-the cached OAuth token from `wrangler login`.
 
 ## Verifying the WebSocket
 

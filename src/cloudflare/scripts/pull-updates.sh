@@ -118,7 +118,7 @@ npm run --silent typecheck
 
 if [[ "$DEPLOY" == "1" ]]; then
   echo "→ npm run deploy (both Workers)"
-  env -u CLOUDFLARE_API_TOKEN sh -c 'npm run deploy'
+  npm run deploy
   # Run smoke test after deploy if BASE_URL is set.
   if [[ -n "${BASE_URL:-}" ]]; then
     echo "→ npm run smoke"

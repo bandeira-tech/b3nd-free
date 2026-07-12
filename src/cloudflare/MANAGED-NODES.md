@@ -115,8 +115,8 @@ Two CF secrets: `B3ND_NODE_PRIVKEY_HEX` (node's signing+encryption
 key) and `B3ND_OPERATOR_PUBKEY_HEX`. Set via wrangler:
 
 ```sh
-echo "<hex>" | env -u CLOUDFLARE_API_TOKEN npx wrangler secret put B3ND_NODE_PRIVKEY_HEX
-echo "<hex>" | env -u CLOUDFLARE_API_TOKEN npx wrangler secret put B3ND_OPERATOR_PUBKEY_HEX
+echo "<hex>" | npx wrangler secret put B3ND_NODE_PRIVKEY_HEX
+echo "<hex>" | npx wrangler secret put B3ND_OPERATOR_PUBKEY_HEX
 ```
 
 The DO reads them in its constructor.

@@ -21,16 +21,14 @@ The dist itself is built from the sibling repo at
 - `scripts/build.sh` — swaps our `instances.json` into the sibling
   `public/`, runs `npm ci && npm run build`, restores the original on
   exit.
-- `scripts/deploy.sh` — calls `build.sh` then `wrangler pages deploy`
-  with `CLOUDFLARE_API_TOKEN` unset (OAuth login is required, the
-  env-injected token lacks the right scopes).
+- `scripts/deploy.sh` — calls `build.sh` then `wrangler pages deploy`.
 
 ## Deploy
 
 ```sh
 cd ~/ws/b3nd-free/tools/cloudflare-web-rig-staging
-# one-time per machine: log in via browser (token is too narrow)
-env -u CLOUDFLARE_API_TOKEN npx wrangler@latest login
+# one-time per machine: log in via browser
+npx wrangler@latest login
 npm run deploy
 ```
 
