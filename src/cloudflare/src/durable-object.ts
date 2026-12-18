@@ -9,6 +9,10 @@
  * Storage: b3nd-save's SqliteStore plugged into `ctx.storage.sql`
  * via a 4-line SqliteExecutor adapter. BYTES_ENTITY is the only
  * provisioned entity — opaque bytes round-trip.
+ *
+ * Open mode (see ./open-node.ts) is off unless one of its settings is
+ * present. When on, an `OpenNode` stands between the transports and
+ * the Rig, and the alarm removes what has outlived the TTL.
  */
 import { DurableObject } from "cloudflare:workers";
 import { connection, Rig } from "@jsr/bandeira-tech__b3nd-core/rig";
@@ -36,6 +40,13 @@ import {
 } from "@jsr/bandeira-tech__b3nd-move/http-post-content/service";
 import { payloadDecoder as decoderRaw } from "@jsr/bandeira-tech__b3nd-move/http-post-content/payload-decoder";
 import { NotFound } from "@jsr/bandeira-tech__b3nd-move/router/errors";
+import {
+  openConfig,
+  type OpenEnv,
+  OpenNode,
+  openPatterns,
+  openStatusMeta,
+} from "./open-node";
 
 // Re-typing: JSR .d.ts emits these as `{}` — runtime is correct.
 const resmap = resmapRaw as unknown as {
@@ -47,7 +58,7 @@ const decoder = decoderRaw as unknown as {
 
 const TABLE_PREFIX = "b3nd";
 
-export interface Env {
+export interface Env extends OpenEnv {
   B3ND_NODE_NAME: string;
   B3ND_DO: DurableObjectNamespace<B3ndDo>;
 }
@@ -56,6 +67,8 @@ type Handler = (req: Request) => Promise<Response>;
 
 export class B3ndDo extends DurableObject<Env> {
   private readonly rig: Rig;
+  /** Null unless an open-mode setting is present. */
+  private readonly open: OpenNode | null;
   private readonly httpHandler: Handler;
   private readonly contentGet: Handler;
   private readonly contentPost: Handler;
@@ -100,39 +113,74 @@ export class B3ndDo extends DurableObject<Env> {
     void store.provisionEntity(store.entitySupport(BYTES_ENTITY));
     const client = new SaveClient(mapToBytes, BYTES_ENTITY, store);
 
-    this.rig = new Rig({
-      routes: {
-        receive: [connection(client, ["**"])],
-        read: [connection(client, ["**"])],
-        observe: [connection(client, ["**"])],
+    // Open mode. `open` is null unless one of its settings is present,
+    // and with null `patterns` is ["**"] and `pin` is the Rig itself, as
+    // before. A malformed setting throws here, so the node refuses to
+    // serve instead of serving unguarded.
+    const open = openConfig(env);
+    const patterns = openPatterns(open);
+    const routes = {
+      receive: [connection(client, patterns)],
+      read: [connection(client, patterns)],
+      observe: [connection(client, patterns)],
+    };
+    this.rig = new Rig({ routes });
+    const guard = open
+      ? new OpenNode(
+        open,
+        this.rig,
+        ctx,
+        store.entitySupport(BYTES_ENTITY).tableName,
+      )
+      : null;
+    this.open = guard;
+    const pin = guard ?? this.rig;
+    // Outputs written before a restart, or before a TTL was set, still
+    // need their alarm.
+    if (guard) ctx.blockConcurrencyWhile(() => guard.arm());
+
+    const node = env.B3ND_NODE_NAME ?? "cf.demo.b3nd";
+    this.httpHandler = httpApi(pin, {
+      codec: httpOutputsFrame(),
+      statusMeta: {
+        node,
+        image: "b3nd-free/cloudflare",
+        backend: "do-sqlite",
+        ...openStatusMeta(open, {
+          name: node,
+          observe: routes.observe.length > 0,
+        }),
       },
     });
 
-    const node = env.B3ND_NODE_NAME ?? "cf.demo.b3nd";
-    this.httpHandler = httpApi(this.rig, {
-      codec: httpOutputsFrame(),
-      statusMeta: { node, image: "b3nd-free/cloudflare", backend: "do-sqlite" },
-    });
-
     const rawEncode = resmap.raw("application/octet-stream");
-    this.contentGet = httpGetContentApi(this.rig, {
+    this.contentGet = httpGetContentApi(pin, {
       payloadResponseMap: (req, output) => {
         if (output[1] == null) throw new NotFound();
         return rawEncode(req, output);
       },
     });
-    this.contentPost = httpPostContentApi(this.rig, {
+    this.contentPost = httpPostContentApi(pin, {
       payloadDecoder: decoder.raw(),
     });
-    this.mcpHandler = mcpHttpApi(this.rig, {
+    this.mcpHandler = mcpHttpApi(pin, {
       codec: mcpTextJsonStringify(),
       name: "cf.demo.b3nd",
       version: "0.1.0",
     });
-    this.wsAttach = wsApi(this.rig, { codec: wsJsonEnvelope() });
+    this.wsAttach = wsApi(pin, { codec: wsJsonEnvelope() });
+  }
+
+  override async alarm(): Promise<void> {
+    await this.open?.alarm();
   }
 
   override async fetch(request: Request): Promise<Response> {
+    if (this.open) {
+      const screened = await this.open.screen(request);
+      if (screened instanceof Response) return screened;
+      request = screened;
+    }
     const url = new URL(request.url);
 
     if (request.headers.get("upgrade")?.toLowerCase() === "websocket") {

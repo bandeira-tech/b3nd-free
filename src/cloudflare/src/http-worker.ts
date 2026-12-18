@@ -8,11 +8,13 @@
  */
 export { B3ndDo } from "./durable-object";
 
-import { handle, makeForwarder } from "./lib/forward";
+import { handle, makeForwarder, rateLimited } from "./lib/forward";
 
 interface Env {
   B3ND_NODE_NAME: string;
   B3ND_DO: DurableObjectNamespace;
+  /** Optional Rate Limiting binding (see wrangler.open.example.toml). */
+  RATE?: RateLimit;
 }
 
 export default {
@@ -24,6 +26,10 @@ export default {
         { status: 404 },
       );
     }
-    return handle(request, makeForwarder(env.B3ND_DO), "http");
+    return handle(
+      request,
+      rateLimited(env.RATE, makeForwarder(env.B3ND_DO)),
+      "http",
+    );
   },
 };

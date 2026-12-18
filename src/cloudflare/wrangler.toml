@@ -8,6 +8,15 @@ compatibility_flags = ["nodejs_compat"]
 # (see wrangler.content.toml) cross-script-binds to the same class.
 [vars]
 B3ND_NODE_NAME = "cf.demo.b3nd"
+# Open mode is off: none of its settings is present. Uncommenting any of
+# these turns it on. See "Open mode" in README.md, and
+# wrangler.open.example.toml for a deployment with all of them.
+# B3ND_OPEN_PREFIXES = "mutable://open/b3nd-learn/,mutable://open/b3nd-conformance/"
+# B3ND_MAX_PAYLOAD_BYTES = "16384"
+# B3ND_MAX_BATCH = "64"
+# B3ND_MAX_LOCATORS = "64"
+# B3ND_MAX_OUTPUTS = "5000"
+# B3ND_TTL_SECONDS = "86400"
 
 [[durable_objects.bindings]]
 name = "B3ND_DO"
@@ -16,3 +25,14 @@ class_name = "B3ndDo"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["B3ndDo"]
+
+# Rate limit on receive and read, per caller address. Off: the Worker
+# uses a binding named RATE only when one is declared. Needs wrangler
+# 4.36.0 or later.
+# [[ratelimits]]
+# name = "RATE"
+# namespace_id = "1001"
+#
+#   [ratelimits.simple]
+#   limit = 120
+#   period = 60

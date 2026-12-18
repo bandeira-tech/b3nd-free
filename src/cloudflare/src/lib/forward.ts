@@ -40,6 +40,31 @@ export function makeForwarder(
   return (req) => ns.get(ns.idFromName(instance)).fetch(req);
 }
 
+/**
+ * Count `receive` and `read` against the caller's address when the
+ * Worker has a Rate Limiting binding, and answer 429 past the limit.
+ * Without the binding this is `forward` itself.
+ */
+export function rateLimited(
+  rate: RateLimit | undefined,
+  forward: Forwarder,
+): Forwarder {
+  if (!rate) return forward;
+  return async (req) => {
+    const path = new URL(req.url).pathname;
+    if (
+      req.method === "POST" &&
+      (path === "/api/v1/receive" || path === "/api/v1/read")
+    ) {
+      // Callers that arrive with no address share one allowance.
+      const key = req.headers.get("cf-connecting-ip") ?? "unknown";
+      const { success } = await rate.limit({ key });
+      if (!success) return new Response("Too Many Requests", { status: 429 });
+    }
+    return forward(req);
+  };
+}
+
 /** Run `forward(req)` with CORS + structured logging + 500 fallback. */
 export async function handle(
   req: Request,
