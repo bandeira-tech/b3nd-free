@@ -48,18 +48,25 @@ Checked on 2026-12-18 with the black-box runner in `b3nd-move`
 `b3nd-move` 0.21.0 and `b3nd-save` 0.14.0:
 
 ```
-must 12/12 · profile 4/4 · gaps 8 open, 0 closed
+must 12/12 · profile 4/4 · gaps 9 open, 0 closed
 ```
 
-Two of the open gaps are specific to this image's store and worth knowing
+Three of the open gaps are specific to this image's store and worth knowing
 before deploying it:
 
 - **A listing fails once its prefix reaches about 50 bytes.** Durable Object
   SQLite caps the length of a `LIKE` pattern, and `SqliteStore` lists with one.
   `?fn=ls`, `?fn=find` and `?fn=count` then answer `500` with "LIKE or GLOB
   pattern too complex". Ordinary URIs get there quickly.
+- **A listing prefix ignores ASCII case.** `LIKE` folds case in SQLite, so a
+  listing under `…/Alice/` also returns what is under `…/alice/`.
 - **`?fn=ls` needs a trailing slash on its prefix.** Without one it answers
   `[]`, where the memory store lists the direct children.
+
+The first two have a fix on the `b3nd-save` branch
+`fix/count-through-bytes-mapper`, unreleased. With that change applied by hand
+to the installed package, the same run answers `gaps 7 open, 2 closed`. This
+image picks it up with the next `b3nd-save` release.
 
 ## Topology
 
