@@ -1,0 +1,45 @@
+{
+  "name": "b3nd-node-d1",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A b3nd node in one file: a Cloudflare Worker over a D1 table.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bandeira-tech/b3nd-free.git",
+    "directory": "src/cloudflare-d1"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.36.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "DB": {
+        "description": "The D1 database the node stores its outputs in. The node creates its one table on the first request."
+      },
+      "RATE": {
+        "description": "A rate limit per client address, shared by receive and read: 120 requests per 60 seconds."
+      },
+      "B3ND_NODE_NAME": {
+        "description": "The name the node gives in `status()`."
+      },
+      "B3ND_ROOTS": {
+        "description": "Comma-separated roots the node accepts URIs under, each an authority and a first path segment, for example `open/my-app/`."
+      },
+      "B3ND_TTL_SECONDS": {
+        "description": "Seconds an output is kept before it expires."
+      },
+      "B3ND_MAX_ROWS": {
+        "description": "Outputs the whole node holds. New URIs are refused past it."
+      },
+      "B3ND_MAX_PAYLOAD_BYTES": {
+        "description": "The largest payload the node accepts, in bytes."
+      }
+    }
+  }
+}

@@ -1,0 +1,36 @@
+name = "b3nd-node-d1"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+# The node's store: one table, created on the first request.
+#
+# >>> PLACEHOLDER: database_id below is not a real id. Replace it with the
+# >>> id of your own database before `wrangler deploy`.
+# `npx wrangler d1 create b3nd-node-d1` prints the id. The Deploy to
+# Cloudflare button is documented to create the database and write its id
+# here. `wrangler dev` works with the placeholder: it uses a local database.
+[[d1_databases]]
+binding = "DB"
+database_name = "b3nd-node-d1"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+# One count per client address, shared by receive and read: 120 requests
+# per 60 seconds. `period` can be 10 or 60. `namespace_id` is any positive
+# integer that no other rate limiter in your account uses. Remove this
+# block and the node runs without a limit.
+[[ratelimits]]
+name = "RATE"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 120
+  period = 60
+
+# See README.md for what each one does. A value that is not a positive
+# integer falls back to the default shown here.
+[vars]
+B3ND_NODE_NAME = "b3nd-node-d1"
+B3ND_ROOTS = "open/learn/,open/b3nd-conformance/,open/b3nd-demo/"
+B3ND_TTL_SECONDS = "86400"
+B3ND_MAX_ROWS = "5000"
+B3ND_MAX_PAYLOAD_BYTES = "16384"
