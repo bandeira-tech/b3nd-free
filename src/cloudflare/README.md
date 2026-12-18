@@ -40,6 +40,27 @@ singleton DO instance (`idFromName("rig")`) where the actual work
 happens. Forwarding is `stub.fetch(request)` — Cloudflare passes the
 Request straight through, including WebSocket upgrades.
 
+## Conformance
+
+Checked on 2026-12-18 with the black-box runner in `b3nd-move`
+(`deno run --allow-net conformance/run.ts http://127.0.0.1:8787`, branch
+`feat/protocol-draft-0`) against `wrangler dev`, on `b3nd-core` 0.26.1,
+`b3nd-move` 0.21.0 and `b3nd-save` 0.14.0:
+
+```
+must 12/12 · profile 4/4 · gaps 8 open, 0 closed
+```
+
+Two of the open gaps are specific to this image's store and worth knowing
+before deploying it:
+
+- **A listing fails once its prefix reaches about 50 bytes.** Durable Object
+  SQLite caps the length of a `LIKE` pattern, and `SqliteStore` lists with one.
+  `?fn=ls`, `?fn=find` and `?fn=count` then answer `500` with "LIKE or GLOB
+  pattern too complex". Ordinary URIs get there quickly.
+- **`?fn=ls` needs a trailing slash on its prefix.** Without one it answers
+  `[]`, where the memory store lists the direct children.
+
 ## Topology
 
 ```
